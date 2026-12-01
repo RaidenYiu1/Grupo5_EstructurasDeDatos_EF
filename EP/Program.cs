@@ -46,9 +46,9 @@ namespace TiendaDoñaLuz
                 Console.WriteLine("----------------------------------------------------------------------");
                 Console.WriteLine("1. Inventario (Lista Simple): Ver, Registrar (Cód. Automático) o Abastecer");
                 Console.WriteLine("2. Caja y Billetera (Lista Doble): Venta Rápida, Abono y Auditoría");
-                Console.WriteLine("3. Sincronización (Lista Circular): Simular Temporizador Automático");
+                Console.WriteLine("3. Sincronización (Lista Circular): Temporizador de Reintentos");
                 Console.WriteLine("4. Anulaciones y Descuentos (Pilas LIFO): Revertir y Calcular Monto");
-                Console.WriteLine("5. Atención en Horas Pico (Colas FIFO): Encolar, Simular y Atender Fila");
+                Console.WriteLine("5. Atención en Horas Pico (Colas FIFO): Encolar y Atender Fila");
                 Console.WriteLine("6. Búsqueda Rápida (ABB vs. Lineal): Comparar Pasos y Prueba de Estrés");
                 Console.WriteLine("7. Rutas de Reparto (Grafos - Dijkstra): Calcular Camino Más Corto");
                 Console.WriteLine("0. Guardar y Salir");
@@ -158,7 +158,6 @@ namespace TiendaDoñaLuz
             }
         }
 
-        // Permite presionar Enter para asignar automáticamente un nombre rápido en mostrador
         static string LeerClienteRapido(string nombrePorDefecto)
         {
             while (true)
@@ -223,9 +222,8 @@ namespace TiendaDoñaLuz
             Console.WriteLine("\nOpciones de Inventario:");
             Console.WriteLine("1. Registrar nuevo producto (Código y Categoría automáticos)");
             Console.WriteLine("2. Abastecer / Aumentar stock rápido de un producto existente");
-            Console.WriteLine("3. Cargar lote automático de prueba (3 productos de demostración)");
-            Console.WriteLine("4. Volver al menú principal");
-            string sub = LeerOpcion("Seleccione (1-4): ", "1", "2", "3", "4");
+            Console.WriteLine("3. Volver al menú principal");
+            string sub = LeerOpcion("Seleccione (1-3): ", "1", "2", "3");
 
             if (sub == "1")
             {
@@ -263,26 +261,6 @@ namespace TiendaDoñaLuz
                 GuardarDatosEnArchivos();
                 Console.WriteLine($"-> Stock actualizado automáticamente. Nuevo stock de '{prod.Nombre}': {prod.Stock} unidades.");
             }
-            else if (sub == "3")
-            {
-                Producto[] loteDemo = {
-                    new Producto(inventarioSimple.ObtenerSiguienteCodigo(), "Avena 3 Ositos 300g", "Granos", 3.20, 35),
-                    new Producto(inventarioSimple.ObtenerSiguienteCodigo() + 1, "Jabon Bolivar 190g", "Limpieza", 2.90, 40),
-                    new Producto(inventarioSimple.ObtenerSiguienteCodigo() + 2, "Gaseosa Inka Kola 1.5L", "Bebidas", 6.50, 25)
-                };
-
-                foreach (Producto p in loteDemo)
-                {
-                    if (arbolProductos.BuscarPorCodigo(p.Codigo, out _) == null)
-                    {
-                        inventarioSimple.Insertar(p);
-                        arbolProductos.Insertar(p);
-                    }
-                }
-                GuardarDatosEnArchivos();
-                Console.WriteLine("\n-> Se insertaron 3 productos de prueba automáticamente.");
-                inventarioSimple.MostrarInventario();
-            }
         }
 
         // =====================================================================
@@ -294,9 +272,8 @@ namespace TiendaDoñaLuz
             Console.WriteLine("--- GESTIÓN DE VENTAS, ABONOS Y AUDITORÍA (LISTA DOBLE) ---");
             Console.WriteLine("1. Venta rápida en mostrador (muestra catálogo y calcula total automático)");
             Console.WriteLine("2. Registrar abono de cuenta fiada");
-            Console.WriteLine("3. Simulación rápida: Generar 3 operaciones automáticas de prueba");
-            Console.WriteLine("4. Auditar historial hacia ADELANTE y hacia ATRÁS");
-            string sub = LeerOpcion("Seleccione (1-4): ", "1", "2", "3", "4");
+            Console.WriteLine("3. Auditar historial hacia ADELANTE y hacia ATRÁS");
+            string sub = LeerOpcion("Seleccione (1-3): ", "1", "2", "3");
 
             if (sub == "1")
             {
@@ -318,7 +295,6 @@ namespace TiendaDoñaLuz
                 double subtotal = cant * prod.Precio;
                 double descuento = opDesc == 1 ? Math.Round(subtotal * 0.05, 2) : (opDesc == 2 ? Math.Round(subtotal * 0.10, 2) : 0);
 
-                // Evalúa automáticamente con nuestra Pila Postfija
                 ValidadorExpresionesMontos.ConstruirExpresionesAutomaticas(prod.Precio, cant, descuento, out _, out string expPost, out _);
                 double total = Math.Round(ValidadorExpresionesMontos.EvaluarPostfija(expPost), 2);
 
@@ -342,29 +318,6 @@ namespace TiendaDoñaLuz
                 GuardarDatosEnArchivos();
                 Console.WriteLine($"\n-> Abono registrado automáticamente: {nuevoAbono}");
             }
-            else if (sub == "3")
-            {
-                int[] codigosPrueba = { 104, 102, 106 };
-                string[] clientesPrueba = { "Carlos Perez", "Lucia Rojas", "Rosa Diaz" };
-                int[] cantidadesPrueba = { 2, 1, 3 };
-
-                Console.WriteLine("\n--- GENERANDO 3 VENTAS AUTOMÁTICAS DE DEMOSTRACIÓN ---");
-                for (int i = 0; i < codigosPrueba.Length; i++)
-                {
-                    Producto p = arbolProductos.BuscarPorCodigo(codigosPrueba[i], out _);
-                    if (p != null && p.Stock >= cantidadesPrueba[i])
-                    {
-                        p.Stock -= cantidadesPrueba[i];
-                        double total = Math.Round(cantidadesPrueba[i] * p.Precio, 2);
-                        Venta v = new Venta(++contadorOperaciones, clientesPrueba[i], p.Codigo, p.Nombre, cantidadesPrueba[i], total, "VENTA", DateTime.Now);
-                        historialBilletera.RegistrarMovimiento(v);
-                        pilaReversiones.Push(v);
-                        Console.WriteLine($"  + {v}");
-                    }
-                }
-                GuardarDatosEnArchivos();
-                historialBilletera.RecorrerAdelanteYAtras();
-            }
             else
             {
                 historialBilletera.RecorrerAdelanteYAtras();
@@ -372,18 +325,23 @@ namespace TiendaDoñaLuz
         }
 
         // =====================================================================
-        // MÓDULO 3: LISTA CIRCULAR (TEMPORIZADOR AUTOMÁTICO)
+        // MÓDULO 3: LISTA CIRCULAR (TEMPORIZADOR DE REINTENTOS INTERACTIVO)
         // =====================================================================
         static void MenuTema3_ListaCircular()
         {
             Console.Clear();
+            Console.WriteLine("--- TEMPORIZADOR CÍCLICO DE SINCRONIZACIÓN (LISTA CIRCULAR) ---");
             ListaCircularTemporizador temporizador = new ListaCircularTemporizador();
-            temporizador.AgregarTareaCiclica("Caja Principal Doña Luz", true);
-            temporizador.AgregarTareaCiclica("Agencia Corresponsal Rural", false);
-            temporizador.AgregarTareaCiclica("Respaldo en Nube Inventario", false);
-            temporizador.AgregarTareaCiclica("Verificador POS Bancario", false);
 
-            int maxCiclos = LeerEnteroConDefecto("Límite máximo de ciclos (1 a 20, presione Enter para 4 automático): ", 4, 1, 20);
+            int cantModulos = LeerEntero("Cantidad de módulos/agencias a monitorear (1-10): ", 1, 10);
+            for (int i = 1; i <= cantModulos; i++)
+            {
+                string nombre = LeerTexto($"Nombre del módulo #{i}: ", 35);
+                bool conectado = LeerOpcion("¿Inicia conectado? (S/N): ", "S", "N") == "S";
+                temporizador.AgregarTareaCiclica(nombre, conectado);
+            }
+
+            int maxCiclos = LeerEntero("Límite máximo de ciclos permitidos (1-20): ", 1, 20);
             temporizador.SimularTemporizadorReintentos(maxCiclos);
         }
 
@@ -396,8 +354,7 @@ namespace TiendaDoñaLuz
             Console.WriteLine("--- PILAS (LIFO): REVERSIÓN Y CALCULADORA AUTOMÁTICA DE DESCUENTOS ---");
             Console.WriteLine("1. Revertir (Deshacer) última operación registrada (Pop en O(1))");
             Console.WriteLine("2. Calculadora automática Postfija/Prefija (sin escribir fórmulas a mano)");
-            Console.WriteLine("3. Demostración inmediata con expresión de prueba");
-            string op = LeerOpcion("Seleccione (1-3): ", "1", "2", "3");
+            string op = LeerOpcion("Seleccione (1-2): ", "1", "2");
 
             if (op == "1")
             {
@@ -431,7 +388,7 @@ namespace TiendaDoñaLuz
                 GuardarDatosEnArchivos();
                 Console.WriteLine("-> Operación eliminada del historial y archivos actualizados con éxito.");
             }
-            else if (op == "2")
+            else
             {
                 Producto prod = SeleccionarProductoDelCatalogo("\nSeleccione el código del producto para calcular su cobro: ");
                 if (prod == null) return;
@@ -447,13 +404,6 @@ namespace TiendaDoñaLuz
                 Console.WriteLine($"Notación Postfija generada    : '{postfija}' -> Total: S/ {ValidadorExpresionesMontos.EvaluarPostfija(postfija):F2}");
                 Console.WriteLine($"Notación Prefija generada     : '{prefija}'  -> Total: S/ {ValidadorExpresionesMontos.EvaluarPrefija(prefija):F2}");
             }
-            else
-            {
-                ValidadorExpresionesMontos.ConstruirExpresionesAutomaticas(12.5, 4, 5, out string infija, out string expPostfija, out string expPrefija);
-                Console.WriteLine($"\nDemostración automática: {infija} = S/ 45.00");
-                Console.WriteLine($"Expresión Postfija : '{expPostfija}' -> Resultado: S/ {ValidadorExpresionesMontos.EvaluarPostfija(expPostfija):F2}");
-                Console.WriteLine($"Expresión Prefija  : '{expPrefija}'  -> Resultado: S/ {ValidadorExpresionesMontos.EvaluarPrefija(expPrefija):F2}");
-            }
         }
 
         // =====================================================================
@@ -467,11 +417,10 @@ namespace TiendaDoñaLuz
 
             Console.WriteLine("\nOpciones de Cola:");
             Console.WriteLine("1. Encolar un pedido rápido (Enqueue)");
-            Console.WriteLine("2. Simular Hora Pico: Cargar 4 clientes automáticamente en la fila");
-            Console.WriteLine("3. Atender al siguiente cliente en turno (Dequeue 1 a 1)");
-            Console.WriteLine("4. Atender TODA la fila automáticamente en orden FIFO (Ráfaga)");
-            Console.WriteLine("5. Volver al menú principal");
-            string op = LeerOpcion("Seleccione (1-5): ", "1", "2", "3", "4", "5");
+            Console.WriteLine("2. Atender al siguiente cliente en turno (Dequeue 1 a 1)");
+            Console.WriteLine("3. Atender TODA la fila automáticamente en orden FIFO (Ráfaga)");
+            Console.WriteLine("4. Volver al menú principal");
+            string op = LeerOpcion("Seleccione (1-4): ", "1", "2", "3", "4");
 
             if (op == "1")
             {
@@ -492,26 +441,9 @@ namespace TiendaDoñaLuz
             }
             else if (op == "2")
             {
-                string[] nombresSim = { "Maria Gomez", "Jorge Silva", "Elena Torres", "Pedro Ruiz" };
-                int[] codsSim = { 102, 104, 101, 106 };
-                int[] cantsSim = { 1, 2, 1, 2 };
-
-                for (int i = 0; i < nombresSim.Length; i++)
-                {
-                    Producto p = arbolProductos.BuscarPorCodigo(codsSim[i], out _);
-                    if (p != null && p.Stock >= cantsSim[i])
-                    {
-                        colaClientes.EncolarPedido(new PedidoCliente(contadorTurnos++, nombresSim[i], codsSim[i], cantsSim[i]));
-                    }
-                }
-                Console.WriteLine("\n-> Se encolaron automáticamente 4 pedidos de hora pico.");
-                colaClientes.MostrarColaPendiente();
-            }
-            else if (op == "3")
-            {
                 AtenderUnClienteDeLaCola();
             }
-            else if (op == "4")
+            else if (op == "3")
             {
                 if (colaClientes.EstaVacia)
                 {
@@ -578,7 +510,7 @@ namespace TiendaDoñaLuz
             Console.WriteLine("\nOpciones de Comparación:");
             Console.WriteLine("1. Buscar un código específico y comparar pasos (Lineal vs. ABB)");
             Console.WriteLine("2. Comparar automáticamente TODOS los productos del catálogo actual");
-            Console.WriteLine("3. Ejecutar prueba de escalado (450 productos y 1,000 pedidos en cola)");
+            Console.WriteLine("3. Prueba experimental de rendimiento (450 SKU y 1,000 pedidos en cola)");
             string sub = LeerOpcion("Seleccione (1-3): ", "1", "2", "3");
 
             if (sub == "1")
@@ -636,7 +568,6 @@ namespace TiendaDoñaLuz
             }
         }
 
-        // Prueba experimental automatizada (450 códigos SKU y 1,000 pedidos en cola)
         static void EjecutarExperimentoEscalado450()
         {
             const int N = 450;
@@ -685,7 +616,6 @@ namespace TiendaDoñaLuz
                 sumaDeg += cDeg;
             }
 
-            // Simulación de 1,000 pedidos en Cola dinámica vs. Arreglo estático
             const int totalPedidos = 1000;
             ColaHorasPico colaPrueba = new ColaHorasPico();
             for (int i = 1; i <= totalPedidos; i++)
@@ -693,8 +623,8 @@ namespace TiendaDoñaLuz
             while (!colaPrueba.EstaVacia)
                 colaPrueba.AtenderSiguiente();
 
-            int copiasResize = 10 + 20 + 40 + 80 + 160 + 320 + 420; // 1,050 copias por redimensionamiento
-            int copiasDesplazamiento = (totalPedidos * (totalPedidos + 1)) / 2 - 500; // 500,000 desplazamientos
+            int copiasResize = 10 + 20 + 40 + 80 + 160 + 320 + 420;
+            int copiasDesplazamiento = (totalPedidos * (totalPedidos + 1)) / 2 - 500;
 
             Console.WriteLine("\n--- RESULTADOS DEL EXPERIMENTO ESCALADO (N = 450 SKU y 1,000 PEDIDOS) ---");
             Console.WriteLine($"1. Búsqueda Lineal (Lista Simple)     : Promedio = {(double)sumaLin / N:F2} pasos");
@@ -722,30 +652,16 @@ namespace TiendaDoñaLuz
             grafoAbastecimiento.MostrarRed();
             string[] puntos = grafoAbastecimiento.ObtenerNombresVertices();
 
-            Console.WriteLine("\nOpciones de Ruteo con Dijkstra:");
-            Console.WriteLine("1. Elegir punto de origen y destino por número (1 al 5)");
-            Console.WriteLine("2. Calcular automáticamente las rutas principales de la tienda");
-            string sub = LeerOpcion("Seleccione (1-2): ", "1", "2");
-
-            if (sub == "1")
+            int idxOrigen = LeerEntero($"\nSeleccione el número del punto de ORIGEN (1-{puntos.Length}): ", 1, puntos.Length) - 1;
+            int idxDestino;
+            while (true)
             {
-                int idxOrigen = LeerEntero($"\nSeleccione el número del punto de ORIGEN (1-{puntos.Length}): ", 1, puntos.Length) - 1;
-                int idxDestino;
-                while (true)
-                {
-                    idxDestino = LeerEntero($"Seleccione el número del punto de DESTINO (1-{puntos.Length}): ", 1, puntos.Length) - 1;
-                    if (idxDestino != idxOrigen) break;
-                    Console.WriteLine("   -> El destino debe ser diferente al origen.");
-                }
+                idxDestino = LeerEntero($"Seleccione el número del punto de DESTINO (1-{puntos.Length}): ", 1, puntos.Length) - 1;
+                if (idxDestino != idxOrigen) break;
+                Console.WriteLine("   -> El destino debe ser diferente al origen.");
+            }
 
-                grafoAbastecimiento.CalcularRutaMinimaDijkstra(puntos[idxOrigen], puntos[idxDestino]);
-            }
-            else
-            {
-                grafoAbastecimiento.CalcularRutaMinimaDijkstra("AlmacenCentral", "SucursalNorte");
-                grafoAbastecimiento.CalcularRutaMinimaDijkstra("AlmacenCentral", "TiendaDonaLuz");
-                grafoAbastecimiento.CalcularRutaMinimaDijkstra("MercadoMayorista", "SucursalNorte");
-            }
+            grafoAbastecimiento.CalcularRutaMinimaDijkstra(puntos[idxOrigen], puntos[idxDestino]);
         }
 
         static void InicializarRedGrafo()
